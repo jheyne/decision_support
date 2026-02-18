@@ -1,0 +1,14 @@
+builders:
+  variable_builder:
+    import: "package:decision_support/builder.dart"
+    builder_factories: ["variableBuilder"]
+    build_extensions: {".dart": [".g.dart"]}
+    auto_apply: dependents
+    build_to: source
+  
+  watcher_builder:
+    import: "package:decision_support/builder.dart"
+    builder_factories: ["watcherBuilder"]
+    build_extensions: {".dart": [".watcher.g.dart"]}
+    auto_apply: dependents
+    build_to: source

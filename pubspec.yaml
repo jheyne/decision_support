@@ -1,0 +1,25 @@
+name: decision_support
+description: Code generation tools for decision support models
+version: 1.0.0
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  analyzer: ^8.1.1
+  build: ^4.0.2
+  source_gen: ^4.0.2
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  test: ^1.24.0
+  lints: ^6.0.0
+  build_runner: ^2.4.7
+
+topics:
+  - code-generation
+  - decision-support
+  - dart
+  - builder
+
+documentation: https://pub.dev/documentation/decision_support/latest/
