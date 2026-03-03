@@ -23,7 +23,7 @@ class OutputMonitor {
 
   final correlations = <String, double>{};
 
-  Map<String, double> getCorrelations() { 
+  Map<String, double> getCorrelations() {
     if (correlations.isEmpty) {
       // fetch'em
       fetchCorrelations();
@@ -53,9 +53,10 @@ class OutputMonitor {
   Map<String, List<dynamic>> getValuesMap() {
     final map = <String, List<dynamic>>{};
     void addEntry(MapEntry<String, List<dynamic>> entry) {
-      map
-        ..putIfAbsent(entry.key, () => [])
-        ..[entry.key]?.addAll(entry.value);
+      map.putIfAbsent(entry.key, () => []);
+      if (entry.value.isNotEmpty) {
+        map[entry.key]?.add(entry.value.first);
+      }
     }
 
 // this presumes no nested lists of Chance elements
@@ -71,10 +72,11 @@ class OutputMonitor {
   }
 
   void fetchFinished() {
-    fetchCorrelations ();
+    fetchCorrelations();
   }
 }
 
 // Return an ObjectMonitor which captures and caches the result the specified count of executions
-typedef OutputGenerator = OutputMonitor Function(FieldInfo fieldInfo, int fetchCount,
+typedef OutputGenerator = OutputMonitor Function(
+    FieldInfo fieldInfo, int fetchCount,
     {OutputMonitor? previousFetcher});

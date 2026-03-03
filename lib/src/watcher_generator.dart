@@ -51,14 +51,15 @@ class WatcherGenerator {
 
     _generateMembers(classDecl, fieldInfos, buffer);
 
-    buffer..writeln('''}
+    buffer..writeln('''
+  @override
+  OutputMonitor? monitor;
       
-OutputMonitor? monitor;
-      
-// cache the value returned by a Chance field
-dynamic watch(dynamic getterValue, String fieldName) {
-  monitor?.watch(getterValue, fieldName);
-  return getterValue;
+  // cache the value returned by a Chance field
+  dynamic watch(dynamic getterValue, String fieldName) {
+    monitor?.watch(getterValue, fieldName);
+    return getterValue;
+  }
 }
 ''');
 
@@ -83,17 +84,19 @@ Map<FieldInfo, OutputGenerator> getOutputGenerators() {
   return map;
 }
   
+typedef OutputGenerator = OutputMonitor Function(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetcher});
 
-typedef OutputGenerator = OutputMonitor Function(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetcher}); // This is already here, no change needed.
-
+// Note: The global fetch is deprecated in favor of BaseModelWidgetState.fetch,
+// but left here for backwards compatibility.
 OutputMonitor fetch(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetcher}) {
   final model = ${className}Watcher();
-  monitor = previousFetcher ?? OutputMonitor(fieldInfo.name);
+  final newMonitor = previousFetcher ?? OutputMonitor(fieldInfo.name);
+  model.monitor = newMonitor;
   for (var i = 0; i < count; i++) {
-    monitor!.output = model.getRawValue(fieldInfo.name);
+    newMonitor.output = model.getRawValue(fieldInfo.name);
   }
-  monitor!.fetchFinished();
-  return monitor!;
+  newMonitor.fetchFinished();
+  return newMonitor;
 }
 ''');
     return buffer.toString();

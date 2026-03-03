@@ -68,6 +68,8 @@ class FieldInfo {
 
 // enables access to members with String memberName
 abstract class MemberAccess {
+  OutputMonitor? monitor;
+
   // return the public getter value
   dynamic getValue(String fieldName);
 

@@ -110,7 +110,6 @@ class SensitivityAnalyzer {
 
     // Calculate correlations
     for (final inputFieldName in inputValues.keys) {
-      calculateSpearmanCorrelation(inputValues[inputFieldName]!, outputValues);
       if (inputValues[inputFieldName]!.length == outputValues.length &&
           inputValues[inputFieldName]!.length > 1) {
         try {
@@ -124,7 +123,9 @@ class SensitivityAnalyzer {
         }
       }
     }
-    outputMonitor.correlations..clear..addAll(correlations);
+    outputMonitor.correlations
+      ..clear
+      ..addAll(correlations);
     return correlations;
   }
 
