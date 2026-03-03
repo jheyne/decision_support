@@ -6,8 +6,7 @@ void main() {
     FieldInfo(
       name: 'fuelPrice',
       type: 'double',
-      isMethod: false,
-      isGetter: false,
+      fieldRole: FieldRole.field,
       units: 'USD/gallon',
       comment: 'Average price of fuel per gallon',
       role: Role.variable,
@@ -15,8 +14,7 @@ void main() {
     FieldInfo(
       name: 'annualMiles',
       type: 'int',
-      isMethod: false,
-      isGetter: false,
+      fieldRole: FieldRole.field,
       units: 'miles/year',
       comment: 'Average number of miles driven per year',
       role: Role.variable,
@@ -24,8 +22,7 @@ void main() {
     FieldInfo(
       name: 'fuelCost',
       type: 'double',
-      isMethod: true,
-      isGetter: false,
+      fieldRole: FieldRole.method,
       units: 'USD',
       comment: 'Cost of fuel per year',
       role: Role.variable,
@@ -37,7 +34,10 @@ void main() {
   };
 
   final generatedCode = generator.generateWidget(
-      'CarCostModel', fieldInfos, dependencies, 'car_cost_model.dart');
+      'CarCostModel', fieldInfos, dependencies, 'car_cost_model.dart', [
+    "import 'package:flutter/material.dart';",
+    "import 'package:decision_support/decision_support.dart';"
+  ]);
   print('Generated code:');
   print(generatedCode);
 }

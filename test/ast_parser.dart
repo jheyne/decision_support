@@ -9,7 +9,7 @@ class CommentVisitor extends RecursiveAstVisitor<void> {
   // --- Declarations ---
   @override
   void visitClassDeclaration(ClassDeclaration node) {
-    print('ClassDeclaration: ${node.name}');
+    print('ClassDeclaration: ${node.namePart}');
     super.visitClassDeclaration(node);
   }
 

@@ -1,30 +1,33 @@
 import 'field_info.dart';
 import 'extensions.dart';
+
 class VariableWidgetGenerator {
   String generateWidget(
     String className,
     List<FieldInfo> fieldInfos,
     Map<String, Set<String>> dependencies,
     String sourceLibrary,
+    List<String> imports,
   ) {
-
-  String deps = dependencies.toString().replaceAllMapped(RegExp(r'(\w+)'), (Match m) => "'${m[0]}'");
+    String deps = dependencies
+        .toString()
+        .replaceAllMapped(RegExp(r'(\w+)'), (Match m) => "'${m[0]}'");
 
     final buffer = StringBuffer()
 
       // Add header comment
       ..writeln('''
       // **************************************************************************
-      // Generator: Model Builder'
+      // Generator: Model Builder
       // **************************************************************************
     ''')
 
       // Generate imports for standalone .g.dart file
       ..writeln('''
-import 'package:flutter/material.dart';
-import 'package:decision_support/decision_support.dart';
+// ignore_for_file: non_constant_identifier_names
+
+${imports.join('\n')}
 import 'package:decision_support_experiments/src/base_model_widget_state.dart';
-import 'package:decision_support_experiments/models/car_cost_model.watcher.g.dart';
  
 abstract class BaseModelWidget extends StatefulWidget {
   BaseModelWidget({
@@ -66,30 +69,28 @@ class ${className}Widget extends BaseModelWidget {
   Map<String, FieldInfo> getFieldInfoMap() {
     return {
 ''');
-  print('FieldInfo count: ${fieldInfos.length}');
-  for (final field in fieldInfos) {
-    final roleValue = 'Role.${field.role.toString().split('.').last}';
-    final dataSourceValue = field.dataSource != null
-        ? 'DataSource.${field.dataSource.toString().split('.').last}'
-        : 'null';
+    print('FieldInfo count: ${fieldInfos.length}');
+    for (final field in fieldInfos) {
+      final roleValue = 'Role.${field.role.toString().split('.').last}';
+      final dataSourceValue = field.dataSource != null
+          ? 'DataSource.${field.dataSource.toString().split('.').last}'
+          : 'null';
 
-    buffer.writeln("      '${field.name}': FieldInfo("
-        "name: '${field.name}', "
-        "type: '${field.type}', "
-        "isMethod: ${field.isMethod}, "
-        "isGetter: ${field.isGetter}, "
-        "units: ${field.units != null ? "'${field.units}'" : 'null'}, "
-        "comment: ${field.comment != null ? "'${field.comment?.replaceAll("'", "\\'").replaceAll('\n', '\\n')}'" : 'null'}, "
-        "role: $roleValue, "
-        "dataSource: $dataSourceValue"
-        "),");
-  }
-  buffer..
-    writeln('''  };
+      buffer.writeln("      '${field.name}': FieldInfo("
+          "name: '${field.name}', "
+          "type: '${field.type}', "
+          "fieldRole: FieldRole.${field.fieldRole.toString().split('.').last}, "
+          "units: ${field.units != null ? "'${field.units}'" : 'null'}, "
+          "comment: ${field.comment != null ? "'${field.comment?.replaceAll("'", "\\'").replaceAll('\n', '\\n')}'" : 'null'}, "
+          "role: $roleValue, "
+          "dataSource: $dataSourceValue"
+          "),");
+    }
+    buffer..writeln('''  };
       }
     }''');
 
-buffer.writeln('''
+    buffer.writeln('''
 
 class ${className}WidgetState 
     extends BaseModelWidgetState<${className}Widget, ${className}Watcher> {
@@ -102,6 +103,6 @@ class ${className}WidgetState
 
 }
 ''');
-return buffer.toString();
-  }}
-  
+    return buffer.toString();
+  }
+}

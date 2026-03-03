@@ -35,7 +35,7 @@ class AstDependencyAnalyzer {
         // Find the method declaration
         for (final declaration in unit.declarations) {
           if (declaration is ClassDeclaration) {
-            for (final member in declaration.members) {
+            for (final member in declaration.body.childEntities) {
               if (member is MethodDeclaration &&
                   member.name.lexeme == element.name) {
                 node = member;
@@ -49,7 +49,7 @@ class AstDependencyAnalyzer {
         // Find the getter declaration
         for (final declaration in unit.declarations) {
           if (declaration is ClassDeclaration) {
-            for (final member in declaration.members) {
+            for (final member in declaration.body.childEntities) {
               if (member is MethodDeclaration &&
                   member.isGetter &&
                   member.name.lexeme == element.name) {

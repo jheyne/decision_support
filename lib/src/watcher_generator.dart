@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:decision_support/builder.dart';
 import 'package:decision_support/src/field_info.dart';
 import 'package:decision_support/src/annotations.dart';
 
@@ -27,7 +28,7 @@ class WatcherGenerator {
     ClassDeclaration? classDecl;
     for (final declaration in unit.declarations) {
       if (declaration is ClassDeclaration &&
-          declaration.name.lexeme == className) {
+          declaration.namePart.typeName.lexeme == className) {
         classDecl = declaration;
         break;
       }
@@ -37,8 +38,7 @@ class WatcherGenerator {
       throw Exception('Class $className not found in source file');
     }
 
-    final buffer = StringBuffer()
-      ..writeln('''import \'package:decision_support/decision_support.dart\';
+    final buffer = StringBuffer()..writeln('''
     
     // export \'${sourceLibrary.replaceAll('.dart', '.g.dart')}\';
 
@@ -53,11 +53,11 @@ class WatcherGenerator {
 
     buffer..writeln('''}
       
-late OutputMonitor monitor;
+OutputMonitor? monitor;
       
 // cache the value returned by a Chance field
 dynamic watch(dynamic getterValue, String fieldName) {
-  monitor.watch(getterValue, fieldName);
+  monitor?.watch(getterValue, fieldName);
   return getterValue;
 }
 ''');
@@ -72,12 +72,16 @@ dynamic watch(dynamic getterValue, String fieldName) {
     buffer
       ..writeln('''// return Map key: outputFieldName value: fetching function
 Map<FieldInfo, OutputGenerator> getOutputGenerators() {
-  final map = <FieldInfo, OutputGenerator>{};
-  for (final fieldInfo in FieldInfo.forRole(Role.objective)) {
-    map[fieldInfo] = fetch;
-  }
+  final map = <FieldInfo, OutputGenerator>{};''');
+
+    for (final fieldInfo in fieldInfos.where((f) => f.role == Role.objective)) {
+      buffer.writeln(
+          "  map[FieldInfo.instanceNamed('${fieldInfo.name}')] = fetch;");
+    }
+
+    buffer..writeln('''
   return map;
-  }
+}
   
 
 typedef OutputGenerator = OutputMonitor Function(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetcher}); // This is already here, no change needed.
@@ -86,10 +90,10 @@ OutputMonitor fetch(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetc
   final model = ${className}Watcher();
   monitor = previousFetcher ?? OutputMonitor(fieldInfo.name);
   for (var i = 0; i < count; i++) {
-    monitor.output = model.getRawValue(fieldInfo.name);
+    monitor!.output = model.getRawValue(fieldInfo.name);
   }
-  monitor.fetchFinished();
-  return monitor;
+  monitor!.fetchFinished();
+  return monitor!;
 }
 ''');
     return buffer.toString();
@@ -98,7 +102,7 @@ OutputMonitor fetch(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetc
   // Generate fields, getters, and methods from the parsed AST
   void _generateMembers(ClassDeclaration classDecl, List<FieldInfo> fieldInfos,
       StringBuffer buffer) {
-    for (final member in classDecl.members) {
+    for (final member in classDecl.body.childEntities) {
       if (member is FieldDeclaration) {
         // Regular field - copy as-is without annotations
         for (final variable in member.fields.variables) {
@@ -108,36 +112,37 @@ OutputMonitor fetch(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetc
             orElse: () => FieldInfo(
               name: fieldName,
               type: member.fields.type?.toSource() ?? 'dynamic',
-              isMethod: false,
-              isGetter: false,
+              fieldRole: FieldRole.field,
               role: Role.unknown,
             ),
           );
+          final type = fieldInfo.type;
+          final role = fieldInfo.role;
 
           // Wrap variable and constant fields with watch() on access
-          if (fieldInfo.role == Role.variable ||
-              fieldInfo.role == Role.chance ||
-              fieldInfo.role == Role.constant) {
+          if (role == Role.variable ||
+              role == Role.chance ||
+              role == Role.constant) {
             if (variable.initializer != null) {
               buffer.writeln(
-                  '  ${fieldInfo.type} _$fieldName = ${variable.initializer!.toSource()};');
+                  '  $type _$fieldName = ${variable.initializer!.toSource()};');
               buffer.writeln(
-                  '  ${fieldInfo.type} get $fieldName => watch(_$fieldName, \'$fieldName\');');
+                  '  $type get $fieldName => watch(_$fieldName, \'$fieldName\');');
               buffer.writeln(
-                  '  set $fieldName(${fieldInfo.type} value) => _$fieldName = value;');
+                  '  set $fieldName($type value) => _$fieldName = value;');
             } else {
-              buffer.writeln('  ${fieldInfo.type} _$fieldName;');
+              buffer.writeln('  $type _$fieldName;');
               buffer.writeln(
-                  '  ${fieldInfo.type} get $fieldName => watch(_$fieldName, \'$fieldName\');');
+                  '  $type get $fieldName => watch(_$fieldName, \'$fieldName\');');
               buffer.writeln(
-                  '  set $fieldName(${fieldInfo.type} value) => _$fieldName = value;');
+                  '  set $fieldName($type value) => _$fieldName = value;');
             }
           } else {
             if (variable.initializer != null) {
               buffer.writeln(
-                  '  ${fieldInfo.type} $fieldName = ${variable.initializer!.toSource()};');
+                  '  $type $fieldName = ${variable.initializer!.toSource()};');
             } else {
-              buffer.writeln('  ${fieldInfo.type} $fieldName;');
+              buffer.writeln('  $type $fieldName;');
             }
           }
           buffer.writeln();
@@ -149,11 +154,12 @@ OutputMonitor fetch(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetc
           orElse: () => FieldInfo(
             name: methodName,
             type: member.returnType?.toSource() ?? 'dynamic',
-            isMethod: !member.isGetter,
-            isGetter: member.isGetter,
+            fieldRole: member.isGetter ? FieldRole.getter : FieldRole.method,
             role: Role.unknown,
           ),
         );
+        final type = fieldInfo.type;
+        final role = fieldInfo.role;
 
         if (member.isGetter) {
           // Getter - wrap with watch() if it's a Chance field
@@ -166,20 +172,19 @@ OutputMonitor fetch(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetc
               .replaceAll(RegExp(r';\s*$'), '')
               .trim();
 
-          if (fieldInfo.role == Role.chance ||
-              fieldInfo.role == Role.variable ||
-              fieldInfo.role == Role.constant) {
+          if (role == Role.chance ||
+              role == Role.variable ||
+              role == Role.constant) {
             buffer.writeln(
-                '  ${fieldInfo.type} get $methodName => watch($cleanImpl, \'$methodName\');');
+                '  $type get $methodName => watch($cleanImpl, \'$methodName\');');
           } else {
-            buffer
-                .writeln('  ${fieldInfo.type} get $methodName => $cleanImpl;');
+            buffer.writeln('  $type get $methodName => $cleanImpl;');
           }
         } else {
           // Method - copy implementation as-is
           final implementation = member.body.toSource();
           buffer.writeln(
-              '  ${fieldInfo.type} $methodName${member.parameters?.toSource() ?? '()'} $implementation');
+              '  $type $methodName${member.parameters?.toSource() ?? '()'} $implementation');
         }
         buffer.writeln();
       }
@@ -202,7 +207,7 @@ OutputMonitor fetch(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetc
   $returnType $accessorName(String fieldName$secondParameter) {
     switch (fieldName) {''');
       final bool isRaw = accessorName.contains('Raw');
-      for (final fieldInfo in FieldInfo.allInstances) {
+      for (final fieldInfo in fieldInfos) {
         if (isSet && fieldInfo.isGetter) {
           break;
         }

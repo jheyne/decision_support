@@ -9,9 +9,8 @@ import 'dart:io' as _i4;
 import 'package:build_runner/src/bootstrap/processes.dart' as _i5;
 
 final _builderFactories = _i1.BuilderFactories(
-  builderFactories: {
+  {
     'decision_support:variable_builder': [_i2.variableBuilder],
-    'decision_support:watcher_builder': [_i2.watcherBuilder],
     'source_gen:combining_builder': [_i3.combiningBuilder],
   },
   postProcessBuilderFactories: {'source_gen:part_cleanup': _i3.partCleanup},

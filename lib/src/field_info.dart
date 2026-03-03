@@ -4,8 +4,7 @@ class FieldInfo {
   FieldInfo({
     required this.name,
     required this.type,
-    required this.isMethod,
-    required this.isGetter,
+    required this.fieldRole,
     this.units,
     this.comment,
     required this.role,
@@ -29,8 +28,7 @@ class FieldInfo {
   final int id = _idGenerator++;
   final String name;
   final String type;
-  final bool isMethod;
-  final bool isGetter;
+  final FieldRole fieldRole;
   final String? units;
   String? comment;
   final Role role;
@@ -41,6 +39,10 @@ class FieldInfo {
 
   // instances which contribute to the value of the receiver
   final dependencies = <FieldInfo>[];
+
+  bool get isGetter => fieldRole == FieldRole.getter;
+  bool get isMethod => fieldRole == FieldRole.method;
+  bool get isField => fieldRole == FieldRole.field;
 
   toTitleCase() => name.toTitleCase();
 

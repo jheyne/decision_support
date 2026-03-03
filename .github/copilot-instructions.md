@@ -7,7 +7,7 @@ This is a **Dart code generation package** that creates Flutter widgets and depe
 
 ### Code Generation Pipeline (Critical Flow)
 1. **Annotations** (`lib/annotations.dart`) - `@Role.variable`, `@Role.chance`, `@Units()`, `@DataSource.*`
-2. **Builder System** (`lib/builder.dart`) - Two builders: `VariableBuilder` generates `.g.dart` widgets, `WatcherBuilderGenerator` generates `.watcher.g.dart` watchers
+2. **Builder System** (`lib/builder.dart`) - Two builders: `VariableBuilder` generates `.g.dart` widgets, `WatcherBuilderGenerator` generates watchers in the same file
 3. **AST Analysis** (`lib/src/ast_dependency_analyzer.dart`) - Parses method bodies to find field dependencies using Dart analyzer
 4. **Widget Generation** (`lib/src/variable_widget_generator.dart`) - Creates comprehensive Flutter widgets with tabs for data entry, visualization, sensitivity analysis, and optimization
 
@@ -56,8 +56,7 @@ class MyModel {
 ```
 
 ### Generated File Structure
-- `*.g.dart` - Main Flutter widget with full UI tabs
-- `*.watcher.g.dart` - Dependency watcher for reactive updates
+- `*.g.dart` - Main Flutter widget with full UI tabs and watcher for reactive updates
 - Always import both in consuming code
 
 ### AST Dependency Analysis (Complex Logic)
@@ -111,7 +110,7 @@ Generated widgets have consistent structure:
 ### Build System Issues
 - Always use `--delete-conflicting-outputs` when build fails
 - Generated files must be imported with exact paths
-- Both `.g.dart` and `.watcher.g.dart` files are needed
+- Only `.g.dart` file is needed
 
 ### Annotation Requirements
 - Classes need `@Role.variable` at class level

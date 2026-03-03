@@ -1,7 +1,7 @@
 library decision_support;
 
 export 'src/annotations.dart';
-// export 'builder.dart';
+export 'builder.dart';
 export 'src/field_info.dart';
 // export 'src/variable_widget_generator.dart';
 // export 'src/dependency_analyzer.dart';
