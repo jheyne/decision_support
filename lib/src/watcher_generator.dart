@@ -178,10 +178,19 @@ OutputMonitor fetch(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetc
           if (role == Role.chance ||
               role == Role.variable ||
               role == Role.constant) {
-            buffer.writeln(
-                '  $type get $methodName => watch($cleanImpl, \'$methodName\');');
+            if (member.body is BlockFunctionBody) {
+              buffer.writeln(
+                  '  $type get $methodName => watch(() $implementation(), \'$methodName\');');
+            } else {
+              buffer.writeln(
+                  '  $type get $methodName => watch($cleanImpl, \'$methodName\');');
+            }
           } else {
-            buffer.writeln('  $type get $methodName => $cleanImpl;');
+            if (member.body is BlockFunctionBody) {
+              buffer.writeln('  $type get $methodName $implementation');
+            } else {
+              buffer.writeln('  $type get $methodName => $cleanImpl;');
+            }
           }
         } else {
           // Method - copy implementation as-is
@@ -214,7 +223,7 @@ OutputMonitor fetch(FieldInfo fieldInfo, int count, {OutputMonitor? previousFetc
         if (isSet && fieldInfo.isGetter) {
           break;
         }
-        final postFix = fieldInfo.isMethod ? '()' : '';
+        final postFix = '';
         var useUnderscore = false;
         switch (fieldInfo.role) {
           case Role.variable:
